@@ -49,7 +49,7 @@
 
 | 组件 | Chart | 仓库版本 | appVersion | 详情 |
 | --- | --- | --- | --- | --- |
-| [Harbor](docs/components/harbor.md) | harbor | **1.19.4**<br><sub>charts/harbor-1.19.4.tgz</sub> | **2.15.4** | <span style="font-size:14px">[查看](docs/components/harbor.md)</span> |
+| [Harbor](docs/components/harbor.md) | harbor | **1.20.0**<br><sub>charts/harbor-1.20.0.tgz</sub><br>**1.19.4**<br><sub>charts/harbor-1.19.4.tgz</sub> | **2.16.0** / **2.15.4** | <span style="font-size:14px">[查看](docs/components/harbor.md)</span> |
 
 ## GPU 与加速
 
