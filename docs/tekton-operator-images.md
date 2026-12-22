@@ -27,14 +27,14 @@ operator v0.82.0 内置 Tekton Pipelines v1.18.0 发布清单，其中镜像原�
 
 | 组件 / 容器或参数 | operator 环境变量 | 原生镜像（tag） | mirror 镜像（Chart 实际使用） |
 | --- | --- | --- | --- |
-| `tekton-pipelines-controller` 容器 | `IMAGE_PIPELINES_TEKTON_PIPELINES_CONTROLLER` | `ghcr.io/tektoncd/pipeline/controller-10a3e32792f33651396d02b6855a6e36:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/pipeline/controller-10a3e32792f33651396d02b6855a6e36:v1.18.0` |
-| `tekton-pipelines-webhook` 容器 | `IMAGE_PIPELINES_WEBHOOK` | `ghcr.io/tektoncd/pipeline/webhook-d4749e605405422fd87700164e31b2d1:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/pipeline/webhook-d4749e605405422fd87700164e31b2d1:v1.18.0` |
-| `tekton-events-controller` 容器 | `IMAGE_PIPELINES_TEKTON_EVENTS_CONTROLLER` | `ghcr.io/tektoncd/pipeline/events-a9042f7efb0cbade2a868a1ee5ddd52c:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/pipeline/events-a9042f7efb0cbade2a868a1ee5ddd52c:v1.18.0` |
-| `tekton-pipelines-remote-resolvers` 容器 | `IMAGE_PIPELINES_CONTROLLER` | `ghcr.io/tektoncd/pipeline/resolvers-ff86b24f130c42b88983d3c13993056d:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/pipeline/resolvers-ff86b24f130c42b88983d3c13993056d:v1.18.0` |
-| 参数 `-entrypoint-image` | `IMAGE_PIPELINES_ARG__ENTRYPOINT_IMAGE` | `ghcr.io/tektoncd/pipeline/entrypoint-bff0a22da108bc2f16c818c97641a296:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/pipeline/entrypoint-bff0a22da108bc2f16c818c97641a296:v1.18.0` |
-| 参数 `-nop-image` | `IMAGE_PIPELINES_ARG__NOP_IMAGE` | `ghcr.io/tektoncd/pipeline/nop-8eac7c133edad5df719dc37b36b62482:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/pipeline/nop-8eac7c133edad5df719dc37b36b62482:v1.18.0` |
-| 参数 `-sidecarlogresults-image` | `IMAGE_PIPELINES_ARG__SIDECARLOGRESULTS_IMAGE` | `ghcr.io/tektoncd/pipeline/sidecarlogresults-7501c6a20d741631510a448b48ab098f:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/pipeline/sidecarlogresults-7501c6a20d741631510a448b48ab098f:v1.18.0` |
-| 参数 `-workingdirinit-image` | `IMAGE_PIPELINES_ARG__WORKINGDIRINIT_IMAGE` | `ghcr.io/tektoncd/pipeline/workingdirinit-0c558922ec6a1b739e550e349f2d5fc1:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/pipeline/workingdirinit-0c558922ec6a1b739e550e349f2d5fc1:v1.18.0` |
+| `tekton-pipelines-controller` 容器 | `IMAGE_PIPELINES_TEKTON_PIPELINES_CONTROLLER` | `ghcr.io/tektoncd/pipeline/controller-10a3e32792f33651396d02b6855a6e36:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/controller-10a3e32792f33651396d02b6855a6e36:v1.18.0` |
+| `tekton-pipelines-webhook` 容器 | `IMAGE_PIPELINES_WEBHOOK` | `ghcr.io/tektoncd/pipeline/webhook-d4749e605405422fd87700164e31b2d1:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/webhook-d4749e605405422fd87700164e31b2d1:v1.18.0` |
+| `tekton-events-controller` 容器 | `IMAGE_PIPELINES_TEKTON_EVENTS_CONTROLLER` | `ghcr.io/tektoncd/pipeline/events-a9042f7efb0cbade2a868a1ee5ddd52c:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/events-a9042f7efb0cbade2a868a1ee5ddd52c:v1.18.0` |
+| `tekton-pipelines-remote-resolvers` 容器 | `IMAGE_PIPELINES_CONTROLLER` | `ghcr.io/tektoncd/pipeline/resolvers-ff86b24f130c42b88983d3c13993056d:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/resolvers-ff86b24f130c42b88983d3c13993056d:v1.18.0` |
+| 参数 `-entrypoint-image` | `IMAGE_PIPELINES_ARG__ENTRYPOINT_IMAGE` | `ghcr.io/tektoncd/pipeline/entrypoint-bff0a22da108bc2f16c818c97641a296:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/entrypoint-bff0a22da108bc2f16c818c97641a296:v1.18.0` |
+| 参数 `-nop-image` | `IMAGE_PIPELINES_ARG__NOP_IMAGE` | `ghcr.io/tektoncd/pipeline/nop-8eac7c133edad5df719dc37b36b62482:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/nop-8eac7c133edad5df719dc37b36b62482:v1.18.0` |
+| 参数 `-sidecarlogresults-image` | `IMAGE_PIPELINES_ARG__SIDECARLOGRESULTS_IMAGE` | `ghcr.io/tektoncd/pipeline/sidecarlogresults-7501c6a20d741631510a448b48ab098f:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/sidecarlogresults-7501c6a20d741631510a448b48ab098f:v1.18.0` |
+| 参数 `-workingdirinit-image` | `IMAGE_PIPELINES_ARG__WORKINGDIRINIT_IMAGE` | `ghcr.io/tektoncd/pipeline/workingdirinit-0c558922ec6a1b739e550e349f2d5fc1:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/workingdirinit-0c558922ec6a1b739e550e349f2d5fc1:v1.18.0` |
 | 参数 `-shell-image` | `IMAGE_PIPELINES_ARG__SHELL_IMAGE` | `cgr.dev/chainguard/busybox:latest`（上游 release 按 digest 固定 `sha256:19f02276…`） | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/chainguard/busybox:latest` |
 | 参数 `-shell-image-win` | `IMAGE_PIPELINES_ARG__SHELL_IMAGE_WIN` | `mcr.microsoft.com/powershell:nanoserver` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/powershell:nanoserver`（仅 Windows 节点使用，Linux 集群不会拉取） |
 
@@ -72,7 +72,7 @@ mcr.microsoft.com/powershell:nanoserver
 
 1. 将上面 4 个 operator 镜像 push 到 `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/` 对应路径，tag 保持不变；tkn 使用语义 tag `v20240913-fb9957bd48`（其内容与官方 chart 原锁定的 digest `sha256:233de6c8...` 完全一致）；
 2. 按 `controllers` 启用的组件，同步 Tekton 下游镜像到 SWR，路径规则为 `swr.cn-north-4.myhuaweicloud.com/pixiu-public/<原路径去掉 host>`；当前 `controllers: "tektonpipeline"`，需同步上表 10 个 Pipelines 镜像（Linux 集群可跳过 `powershell:nanoserver`）：
-   - Tekton 组件：`swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/pipeline/<name>:v1.18.0`，**注意保留 `tektoncd/pipeline/` 路径段**（不要扁平化为 `tektoncd/<name>`，否则 operator 按 `pixiu-public/tektoncd/pipeline/...` 拉取会 401/404）；
+   - Tekton 组件：`swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/<name>:v1.18.0`（SWR 使用扁平路径，不带上游 `pipeline/` 段；上游原生地址仍为 `ghcr.io/tektoncd/pipeline/<name>:v1.18.0`）；
    - Shell 镜像：`swr.cn-north-4.myhuaweicloud.com/pixiu-public/chainguard/busybox:latest`；
 3. Chart 包内 chart 自身镜像与 `IMAGE_PIPELINES_*` 变量均已指向 SWR 且为 tag 引用（无 `@sha256`），`helm template` 渲染验证全部指向 SWR；
 4. 若集群无 Tekton CRD，需保持 `installCRDs: true`（首次安装），否则 webhook 会因 CRD 未就绪而 CrashLoop。

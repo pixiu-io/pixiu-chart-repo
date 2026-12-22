@@ -44,7 +44,7 @@ operator.additionalEnvs:
 - Kubernetes 1.28 或更高；集群具备 cluster-admin 权限以安装 CRD 与 RBAC。
 - CRD 由内置默认 `installCRDs: true` 自动安装，无需额外指定。
 - 默认只安装 Pipelines（`controllers: tektonpipeline`），需要 Triggers/Dashboard 等时调整 `controllers`。
-- SWR 中需预先同步 operator 镜像及其下游 Tekton Pipelines 镜像，详见镜像清单；下游镜像 SWR 路径必须保留 `tektoncd/pipeline/` 路径段。
+- SWR 中需预先同步 operator 镜像及其下游 Tekton Pipelines 镜像，详见镜像清单；下游镜像 SWR 路径使用扁平路径 `pixiu-public/tektoncd/<name>:v1.18.0`（不带上游 `pipeline/` 段）。
 - 已有安装升级 chart 后，若 `IMAGE_PIPELINES_*` 环境变量有变化，需手动刷新 TektonInstallerSet（如 `kubectl delete tektoninstallerset <name>`，operator 会按新环境变量重建）；全新安装无需处理。
 
 ## 安装示例
