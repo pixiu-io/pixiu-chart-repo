@@ -35,8 +35,8 @@ operator v0.82.0 内置 Tekton Pipelines v1.18.0 发布清单，其中镜像原�
 | 参数 `-nop-image` | `IMAGE_PIPELINES_ARG__NOP_IMAGE` | `ghcr.io/tektoncd/pipeline/nop-8eac7c133edad5df719dc37b36b62482:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/nop-8eac7c133edad5df719dc37b36b62482:v1.18.0` |
 | 参数 `-sidecarlogresults-image` | `IMAGE_PIPELINES_ARG__SIDECARLOGRESULTS_IMAGE` | `ghcr.io/tektoncd/pipeline/sidecarlogresults-7501c6a20d741631510a448b48ab098f:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/sidecarlogresults-7501c6a20d741631510a448b48ab098f:v1.18.0` |
 | 参数 `-workingdirinit-image` | `IMAGE_PIPELINES_ARG__WORKINGDIRINIT_IMAGE` | `ghcr.io/tektoncd/pipeline/workingdirinit-0c558922ec6a1b739e550e349f2d5fc1:v1.18.0` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/workingdirinit-0c558922ec6a1b739e550e349f2d5fc1:v1.18.0` |
-| 参数 `-shell-image` | `IMAGE_PIPELINES_ARG__SHELL_IMAGE` | `cgr.dev/chainguard/busybox:latest`（上游 release 按 digest 固定 `sha256:19f02276…`） | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/chainguard/busybox:latest` |
-| 参数 `-shell-image-win` | `IMAGE_PIPELINES_ARG__SHELL_IMAGE_WIN` | `mcr.microsoft.com/powershell:nanoserver` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/powershell:nanoserver`（仅 Windows 节点使用，Linux 集群不会拉取） |
+| 参数 `-shell-image` | `IMAGE_PIPELINES_ARG__SHELL_IMAGE` | `cgr.dev/chainguard/busybox:latest`（上游 release 按 digest 固定 `sha256:19f02276…`） | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/busybox:latest` |
+| 参数 `-shell-image-win` | `IMAGE_PIPELINES_ARG__SHELL_IMAGE_WIN` | `mcr.microsoft.com/powershell:nanoserver` | `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/powershell:nanoserver`（仅 Windows 节点使用，Linux 集群不会拉取） |
 
 > - `IMAGE_PIPELINES_*` 变量名规则与 operator 一致：容器镜像为 `<容器名大写、- 转 _>`，启动参数为 `ARG__<参数名去 - 大写、- 转 _>`。
 > - `TEKTON_REGISTRY_OVERRIDE`（chart `registry`）仍保留为 `swr.cn-north-4.myhuaweicloud.com/pixiu-public` 作为兜底：已在该前缀下的镜像不会被二次改写；未在表中覆盖的新增镜像仍会被改写为 SWR 前缀。
@@ -71,9 +71,9 @@ mcr.microsoft.com/powershell:nanoserver
 ## 离线 / 私有仓库建议
 
 1. 将上面 4 个 operator 镜像 push 到 `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/` 对应路径，tag 保持不变；tkn 使用语义 tag `v20240913-fb9957bd48`（其内容与官方 chart 原锁定的 digest `sha256:233de6c8...` 完全一致）；
-2. 按 `controllers` 启用的组件，同步 Tekton 下游镜像到 SWR，路径规则为 `swr.cn-north-4.myhuaweicloud.com/pixiu-public/<原路径去掉 host>`；当前 `controllers: "tektonpipeline"`，需同步上表 10 个 Pipelines 镜像（Linux 集群可跳过 `powershell:nanoserver`）：
-   - Tekton 组件：`swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/<name>:v1.18.0`（SWR 使用扁平路径，不带上游 `pipeline/` 段；上游原生地址仍为 `ghcr.io/tektoncd/pipeline/<name>:v1.18.0`）；
-   - Shell 镜像：`swr.cn-north-4.myhuaweicloud.com/pixiu-public/chainguard/busybox:latest`；
+2. 按 `controllers` 启用的组件，同步 Tekton 下游镜像到 SWR，路径规则为统一扁平到 `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/<name>:<tag>`（不带上游 `pipeline/`、`chainguard/` 等命名空间段）；当前 `controllers: "tektonpipeline"`，需同步上表 10 个 Pipelines 镜像（Linux 集群可跳过 `powershell:nanoserver`）：
+   - Tekton 组件：`swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/<name>:v1.18.0`（上游原生地址仍为 `ghcr.io/tektoncd/pipeline/<name>:v1.18.0`）；
+   - Shell 镜像：`swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/busybox:latest`（上游 `cgr.dev/chainguard/busybox:latest`）、`swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/powershell:nanoserver`（上游 `mcr.microsoft.com/powershell:nanoserver`）；
 3. Chart 包内 chart 自身镜像与 `IMAGE_PIPELINES_*` 变量均已指向 SWR 且为 tag 引用（无 `@sha256`），`helm template` 渲染验证全部指向 SWR；
 4. 若集群无 Tekton CRD，需保持 `installCRDs: true`（首次安装），否则 webhook 会因 CRD 未就绪而 CrashLoop。
 
