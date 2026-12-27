@@ -5,10 +5,10 @@
 | 项 | 值 |
 | --- | --- |
 | Chart | [tektoncd/operator](https://github.com/tektoncd/operator)（Tekton 官方仓库 `charts/tekton-operator`） |
-| Chart 版本 | **0.82.0**（仓库文件：`charts/tekton-operator-0.82.0.tgz`） |
+| Chart 版本 | **0.82.0**（仓库文件：`charts/tekton-operator-0.82.0.tgz`；Pixiu 同版本重打修订包） |
 | appVersion | **v0.82.0** |
 | 来源 | [tektoncd/operator GitHub Releases](https://github.com/tektoncd/operator/releases/tag/tekton-operator-0.82.0) 官方最新稳定 chart |
-| Pixiu 默认调整 | 所有镜像（含下游 Tekton Pipelines v1.18.0 组件）替换为华为云 SWR mirror（`swr.cn-north-4.myhuaweicloud.com/pixiu-public/`，保留上游命名空间）；所有镜像引用只用 tag、**移除上游清单内置的 `@sha256` digest 固定**；`kubernetesMinVersion` 下调至 v1.28.0 以适配目标集群 |
+| Pixiu 默认调整 | 所有镜像（含下游 Tekton Pipelines v1.18.0 组件）替换为华为云 SWR mirror（`swr.cn-north-4.myhuaweicloud.com/pixiu-public/`，保留上游命名空间）；所有镜像引用只用 tag、**移除上游清单内置的 `@sha256` digest 固定**；`kubernetesMinVersion` 下调至 v1.28.0 以适配目标集群；默认 `controllers: "tektonconfig,tektonpipeline"`、`operator.autoInstallComponents: false`，chart 内置 `profile: lite` TektonConfig（仅 Pipelines），安装即用 |
 
 ## 默认会拉取的镜像
 
@@ -71,7 +71,7 @@ mcr.microsoft.com/powershell:nanoserver
 ## 离线 / 私有仓库建议
 
 1. 将上面 4 个 operator 镜像 push 到 `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/` 对应路径，tag 保持不变；tkn 使用语义 tag `v20240913-fb9957bd48`（其内容与官方 chart 原锁定的 digest `sha256:233de6c8...` 完全一致）；
-2. 按 `controllers` 启用的组件，同步 Tekton 下游镜像到 SWR，路径规则为统一扁平到 `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/<name>:<tag>`（不带上游 `pipeline/`、`chainguard/` 等命名空间段）；当前 `controllers: "tektonpipeline"`，需同步上表 10 个 Pipelines 镜像（Linux 集群可跳过 `powershell:nanoserver`）：
+2. 按 `controllers` 启用的组件，同步 Tekton 下游镜像到 SWR，路径规则为统一扁平到 `swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/<name>:<tag>`（不带上游 `pipeline/`、`chainguard/` 等命名空间段）；当前 `controllers: "tektonconfig,tektonpipeline"`（chart 内置 `profile: lite` TektonConfig，仅安装 Pipelines），需同步上表 10 个 Pipelines 镜像（Linux 集群可跳过 `powershell:nanoserver`）：
    - Tekton 组件：`swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/<name>:v1.18.0`（上游原生地址仍为 `ghcr.io/tektoncd/pipeline/<name>:v1.18.0`）；
    - Shell 镜像：`swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/busybox:latest`（上游 `cgr.dev/chainguard/busybox:latest`）、`swr.cn-north-4.myhuaweicloud.com/pixiu-public/tektoncd/powershell:nanoserver`（上游 `mcr.microsoft.com/powershell:nanoserver`）；
 3. Chart 包内 chart 自身镜像与 `IMAGE_PIPELINES_*` 变量均已指向 SWR 且为 tag 引用（无 `@sha256`），`helm template` 渲染验证全部指向 SWR；
