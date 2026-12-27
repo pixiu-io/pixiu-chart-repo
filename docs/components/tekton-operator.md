@@ -14,7 +14,7 @@
 
 | Chart 版本 | appVersion | Chart 包 | 适用说明 |
 |---|---|---|---|
-| 0.82.0 | v0.82.0 | `charts/tekton-operator-0.82.0.tgz` | 官方最新稳定版；`kubernetesMinVersion` 下调至 v1.28.0 适配 Pixiu 1.28.x 集群；**安装即用**：默认 `controllers: "tektonconfig,tektonpipeline"`、`operator.autoInstallComponents: false`，由 chart 的 post-install hook 创建最小 TektonConfig（profile=lite，仅 Pipelines）；命名空间资源显式写入 `metadata.namespace: {{ .Release.Namespace }}`；下游镜像统一 SWR 且移除 `@sha256` 固定；默认 targetNamespace 为 `pixiu-devops` |
+| 0.82.0 | v0.82.0 | `charts/tekton-operator-0.82.0.tgz` | 官方最新稳定版；`kubernetesMinVersion` 下调至 v1.28.0 适配 Pixiu 1.28.x 集群；**安装即用**：默认 `controllers: "tektonconfig,tektonpipeline"`、`operator.autoInstallComponents: false`，由 chart 的 post-install hook 创建最小 TektonConfig（profile=lite，仅 Pipelines；关闭未使用的 resolver/CustomTask/StepAction/CloudEvents 与 NetworkPolicy）；命名空间资源显式写入 `metadata.namespace: {{ .Release.Namespace }}`；下游镜像统一 SWR 且移除 `@sha256` 固定；默认 targetNamespace 为 `pixiu-devops` |
 
 ## 镜像
 
@@ -38,7 +38,14 @@ operator.additionalEnvs:
     value: "swr.cn-north-4.myhuaweicloud.com/pixiu-public"
   # 另内置 10 个 IMAGE_PIPELINES_* 逐镜像变量，将 Tekton Pipelines v1.18.0 下游镜像
   # 固定为 SWR tag 引用（无 @sha256），完整列表见 tekton-operator-images.md
+# chart 内置 TektonConfig（post-install hook 创建）中固化：
+#   profile: lite；禁用 trigger/chain/result/pruner/kueue/manualApproval/PAC/shipwright 等非 Pipelines 组件
+#   networkPolicy.disabled: true
+#   pipeline.enable-{bundles,cluster,git,hub}-resolver / enable-custom-tasks / enable-step-actions / send-cloudevents-for-runs: false
 ```
+
+> Pixiu CI/CD 仅使用 `tekton.dev/v1` 的 Pipeline / PipelineRun（Pipeline 内联 `taskSpec.steps`，无 Task 引用 / resolver / Triggers / Chains / Dashboard / Results 等），上述关闭项均为 Pixiu 未使用的能力，避免开启多余能力面与 NetworkPolicy 副作用。
+> 注意：`tekton-pipelines-remote-resolvers`、`tekton-events-controller`、`tekton-operator-proxy-webhook` 三个 Deployment 由 Tekton Operator / Pipelines 的 installer set **无条件下发**（无法通过 TektonConfig/TektonPipeline 关闭；resolver/CloudEvents 能力开关关闭后它们仅空转，其中 proxy-webhook 未配置代理时不改写 Pod）。
 
 > chart 的 `templates/tektonconfig.yaml` 以 **post-install Helm hook** 创建 TektonConfig CR `config`：`profile: lite`，并显式禁用 Trigger / Chain / Result / Pruner / Kueue / ManualApproval / Pipelines-as-Code 等非 Pipelines 组件，与 `controllers: "tektonconfig,tektonpipeline"` 匹配，安装完成后 `TektonConfig/config` 为 Ready。
 > 采用 hook 的原因：TektonConfig CRD 与本 CR 在同一 release 中，普通 manifest 构建阶段 Helm RESTMapper 尚识别不到 TektonConfig kind；hook 在资源（含 CRD）创建后执行，可正常创建 CR。hook 仅注册 `post-install`，后续 chart 升级不会删除/重建 TektonConfig，避免级联清理已安装的 Tekton 组件与用户 Pipeline/Task。
