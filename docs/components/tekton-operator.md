@@ -14,7 +14,7 @@
 
 | Chart 版本 | appVersion | Chart 包 | 适用说明 |
 |---|---|---|---|
-| 0.82.0 | v0.82.0 | `charts/tekton-operator-0.82.0.tgz` | 官方最新稳定版；`kubernetesMinVersion` 下调至 v1.28.0 适配 Pixiu 1.28.x 集群；**安装即用**：默认 `controllers: "tektonconfig,tektonpipeline"`、`operator.autoInstallComponents: false`，由 chart 的 post-install hook 创建最小 TektonConfig（profile=lite，仅 Pipelines；关闭未使用的 resolver/CustomTask/StepAction/CloudEvents 与 NetworkPolicy）；命名空间资源显式写入 `metadata.namespace: {{ .Release.Namespace }}`；下游镜像统一 SWR 且移除 `@sha256` 固定；默认 targetNamespace 为 `pixiu-devops` |
+| 0.82.0 | v0.82.0 | `charts/tekton-operator-0.82.0.tgz` | 官方最新稳定版；`kubernetesMinVersion` 下调至 v1.28.0 适配 Pixiu 1.28.x 集群；**安装即用**：默认 `controllers: "tektonconfig,tektonpipeline"`、`operator.autoInstallComponents: false`，CRD 固定在 `crds/`，由 wait-webhook 前置 hook 等待 webhook 就绪后通过 post-install hook 创建最小 TektonConfig（profile=lite，仅 Pipelines；关闭未使用的 resolver/CustomTask/StepAction/CloudEvents 与 NetworkPolicy）；命名空间资源显式写入 `metadata.namespace: {{ .Release.Namespace }}`；下游镜像统一 SWR 且移除 `@sha256` 固定；默认 targetNamespace 为 `pixiu-devops` |
 
 ## 镜像
 
@@ -26,7 +26,7 @@
 ### 内置最小安装配置（默认值）
 
 ```yaml
-installCRDs: true                                 # 首次安装自动装 CRD，避免 webhook CrashLoop
+installCRDs: true                                 # 仅控制 OpenShift 分支 CRD；Kubernetes CRD 固定在 crds/
 tektonConfig:
   create: true                                    # chart 创建 TektonConfig CR（profile=lite，仅 Pipelines）
 operator.autoInstallComponents: false             # 关闭 operator 自动创建默认 TektonConfig（profile=all 会长期 NotReady）
@@ -48,14 +48,15 @@ operator.additionalEnvs:
 > 注意：`tekton-pipelines-remote-resolvers`、`tekton-events-controller`、`tekton-operator-proxy-webhook` 三个 Deployment 由 Tekton Operator / Pipelines 的 installer set **无条件下发**（无法通过 TektonConfig/TektonPipeline 关闭；resolver/CloudEvents 能力开关关闭后它们仅空转，其中 proxy-webhook 未配置代理时不改写 Pod）。
 
 > chart 的 `templates/tektonconfig.yaml` 以 **post-install Helm hook** 创建 TektonConfig CR `config`：`profile: lite`，并显式禁用 Trigger / Chain / Result / Pruner / Kueue / ManualApproval / Pipelines-as-Code 等非 Pipelines 组件，与 `controllers: "tektonconfig,tektonpipeline"` 匹配，安装完成后 `TektonConfig/config` 为 Ready。
-> 采用 hook 的原因：TektonConfig CRD 与本 CR 在同一 release 中，普通 manifest 构建阶段 Helm RESTMapper 尚识别不到 TektonConfig kind；hook 在资源（含 CRD）创建后执行，可正常创建 CR。hook 仅注册 `post-install`，后续 chart 升级不会删除/重建 TektonConfig，避免级联清理已安装的 Tekton 组件与用户 Pipeline/Task。
+> 15 个 Kubernetes CRD 放在 `crds/` 下（Helm 创建任何模板前先安装 CRD 并失效 discovery 缓存），因此 TektonConfig kind 立即可识别，不再有 `no matches for kind "TektonConfig"`（含 hook 删除策略构建阶段）的问题；Helm 卸载也不会删除 `crds/` 中的 CRD，避免 CRD 卡 Terminating 与级联清理已安装的 Tekton 资源。
+> TektonConfig 仍以 `post-install` hook（weight 0）创建，仅注册 `post-install`，升级不会删除/重建 TektonConfig，避免级联清理已安装的 Tekton 组件与用户 Pipeline/Task；其前置 `post-install` hook（weight -1，`templates/wait-webhook.yaml`）会先等待 webhook Service 443 可连，规避 webhook Pod 未就绪时 admission 以 `connection refused` 拒绝 TektonConfig 的竞态（探测镜像由 `tektonConfig.waitWebhook.image` 指定，默认 SWR busybox，无需额外 API 权限）。
 > 如需安装全量组件，设置 `tektonConfig.create=false` 并自行创建 TektonConfig（同时把 `controllers` 改为 `""` 或显式列出所需控制器，并同步对应下游镜像）。
 
 ## 部署前置条件
 
 - Kubernetes 1.28 或更高；集群具备 cluster-admin 权限以安装 CRD 与 RBAC。
 - 命名空间：Operator 随 Helm release 装入所选 namespace（示例为 `pixiu-devops`）；chart 内命名空间级资源均已显式写入 `metadata.namespace: {{ .Release.Namespace }}`，避免部分旧版 Helm 客户端在模板未写 namespace 时回退到 `default` 的问题。下游 Tekton Pipelines 组件由 `operator.defaultTargetNamespace` 指定，默认 `pixiu-devops`（写入 chart 创建的 `TektonConfig` CR 的 `spec.targetNamespace`，CR 已存在后再改该值不生效，需删除重建 CR）。
-- CRD 由内置默认 `installCRDs: true` 自动安装，无需额外指定。
+- Kubernetes CRD 由 `crds/` 目录在安装前自动创建（无需额外指定），且卸载时不会被 Helm 删除；`installCRDs` 仅控制 `openshift.enabled=true` 时的 OpenShift 分支 CRD。
 - 默认只安装 Pipelines（`controllers: tektonconfig,tektonpipeline` + chart 内置 `profile: lite` TektonConfig），需要 Triggers/Dashboard 等时调整 `controllers` 与 TektonConfig（见上）。
 - SWR 中需预先同步 operator 镜像及其下游 Tekton Pipelines 镜像，详见镜像清单；下游 10 个镜像（含 shell `busybox:latest` / `powershell:nanoserver`）统一使用扁平路径 `pixiu-public/tektoncd/<name>:<tag>`（不带上游 `pipeline/`、`chainguard/` 等命名空间段）。
 - 已有安装升级 chart 后，若 `IMAGE_PIPELINES_*` 环境变量有变化，需手动刷新 TektonInstallerSet（如 `kubectl delete tektoninstallerset <name>`，operator 会按新环境变量重建）；全新安装无需处理。
@@ -64,8 +65,8 @@ operator.additionalEnvs:
 ## 安装示例
 
 ```bash
-# 默认即安装即用：installCRDs=true / controllers=tektonconfig,tektonpipeline /
-# post-install hook 创建 profile=lite 的 TektonConfig / SWR 镜像已内置
+# 默认即安装即用：crds/ 预装 CRD / controllers=tektonconfig,tektonpipeline /
+# wait-webhook 等待 webhook 就绪后由 post-install hook 创建 profile=lite TektonConfig / SWR 镜像已内置
 # Operator 随 Helm release 装入 pixiu-devops，下游 Tekton 组件 targetNamespace 也为 pixiu-devops
 helm install tekton-operator charts/tekton-operator-0.82.0.tgz \
   -n pixiu-devops --create-namespace
@@ -112,8 +113,8 @@ kubectl annotate crd tektonconfigs.operator.tekton.dev tektoninstallersets.opera
 ## 备注
 
 - Operator 采用 knative leader election，`operator.replicas` 设为 ≥2 可运行主备（避免重复写入）；
-- `installCRDs: true` 在卸载 chart 时会级联删除所有 Tekton 资源，卸载前请先备份；
-- **卸载注意**：TektonConfig 由 post-install hook 创建、不在 release manifest 中，且带有 `tektonconfigs.operator.tekton.dev` finalizer；TektonInstallerSet 同样带 finalizer，均需 operator（存活时）处理。Helm 卸载会同时删除 operator Deployment 与 CRD，若 operator 先于这些 CR 回收而退出，CRD 会卡 Terminating（后续重装即报 CRD 归属冲突）。卸载前请先执行并等待完成：
+- Kubernetes CRD 位于 `crds/`，Helm 卸载不会删除它们，因此不会因 CRD 卡 Terminating 或级联删除导致重装失败；
+- **卸载注意**：TektonConfig 由 post-install hook 创建、不在 release manifest 中，且带有 `tektonconfigs.operator.tekton.dev` finalizer；TektonInstallerSet 同样带 finalizer，均需 operator（存活时）处理。卸载前请先执行并等待完成：
   ```bash
   kubectl delete tektonconfig config
   kubectl delete tektoninstallerset --all
