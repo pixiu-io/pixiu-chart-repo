@@ -19,7 +19,7 @@
 ## 镜像
 
 - Operator 自身 4 个镜像（operator / webhook / proxy-webhook / tkn）指向华为云 SWR mirror（`swr.cn-north-4.myhuaweicloud.com/pixiu-public/`，保留上游组织命名空间）。
-- 下游 Tekton Pipelines v1.18.0（operator v0.82.0 内置版本）的 10 个镜像（4 个组件 + 4 个启动参数镜像 + shell / shell-win）通过 `operator.additionalEnvs` 内置的 `IMAGE_PIPELINES_*` 环境变量统一覆盖为 SWR 地址，并**去掉上游 release 清单内置的 `@sha256` digest 固定，改为 tag 引用**（`v1.18.0` / `busybox:latest` / `powershell:nanoserver`）。
+- 下游 Tekton Pipelines v1.18.0（operator v0.82.0 内置版本）的 10 个镜像（4 个组件 + 4 个启动参数镜像 + shell / shell-win）通过 `operator.additionalEnvs` 内置的 `IMAGE_PIPELINES_*` 环境变量统一覆盖为 pixiu 镜像地址，并**去掉上游 release 清单内置的 `@sha256` digest 固定，改为 tag 引用**（`v1.18.0` / `pixiu-shell:v2.0.2-beta.4` / `powershell:nanoserver`）。
 - `TEKTON_REGISTRY_OVERRIDE`（chart `registry` 值）保留同一 SWR 前缀作为兜底：已在 SWR 前缀下的镜像不再被二次改写。
 - 完整镜像清单、环境变量映射与同步路径见 [tekton-operator-images.md](../tekton-operator-images.md)。
 
@@ -49,7 +49,7 @@ operator.additionalEnvs:
 
 > chart 的 `templates/tektonconfig.yaml` 以 **post-install Helm hook** 创建 TektonConfig CR `config`：`profile: lite`，并显式禁用 Trigger / Chain / Result / Pruner / Kueue / ManualApproval / Pipelines-as-Code 等非 Pipelines 组件，与 `controllers: "tektonconfig,tektonpipeline"` 匹配，安装完成后 `TektonConfig/config` 为 Ready。
 > 15 个 Kubernetes CRD 放在 `crds/` 下（Helm 创建任何模板前先安装 CRD 并失效 discovery 缓存），因此 TektonConfig kind 立即可识别，不再有 `no matches for kind "TektonConfig"`（含 hook 删除策略构建阶段）的问题；Helm 卸载也不会删除 `crds/` 中的 CRD，避免 CRD 卡 Terminating 与级联清理已安装的 Tekton 资源。
-> TektonConfig 仍以 `post-install` hook（weight 0）创建，仅注册 `post-install`，升级不会删除/重建 TektonConfig，避免级联清理已安装的 Tekton 组件与用户 Pipeline/Task；其前置 `post-install` hook（weight -1，`templates/wait-webhook.yaml`）会先等待 webhook Service 443 可连，规避 webhook Pod 未就绪时 admission 以 `connection refused` 拒绝 TektonConfig 的竞态（探测镜像由 `tektonConfig.waitWebhook.image` 指定，默认 SWR busybox，无需额外 API 权限）。
+> TektonConfig 仍以 `post-install` hook（weight 0）创建，仅注册 `post-install`，升级不会删除/重建 TektonConfig，避免级联清理已安装的 Tekton 组件与用户 Pipeline/Task；其前置 `post-install` hook（weight -1，`templates/wait-webhook.yaml`）会先等待 webhook Service 443 可连，规避 webhook Pod 未就绪时 admission 以 `connection refused` 拒绝 TektonConfig 的竞态（探测镜像由 `tektonConfig.waitWebhook.image` 指定，默认 pixiu-shell 镜像，无需额外 API 权限）。
 > 如需安装全量组件，设置 `tektonConfig.create=false` 并自行创建 TektonConfig（同时把 `controllers` 改为 `""` 或显式列出所需控制器，并同步对应下游镜像）。
 
 ## 部署前置条件
@@ -58,7 +58,7 @@ operator.additionalEnvs:
 - 命名空间：Operator 随 Helm release 装入所选 namespace（示例为 `pixiu-devops`）；chart 内命名空间级资源均已显式写入 `metadata.namespace: {{ .Release.Namespace }}`，避免部分旧版 Helm 客户端在模板未写 namespace 时回退到 `default` 的问题。下游 Tekton Pipelines 组件由 `operator.defaultTargetNamespace` 指定，默认 `pixiu-devops`（写入 chart 创建的 `TektonConfig` CR 的 `spec.targetNamespace`，CR 已存在后再改该值不生效，需删除重建 CR）。
 - Kubernetes CRD 由 `crds/` 目录在安装前自动创建（无需额外指定），且卸载时不会被 Helm 删除；`installCRDs` 仅控制 `openshift.enabled=true` 时的 OpenShift 分支 CRD。
 - 默认只安装 Pipelines（`controllers: tektonconfig,tektonpipeline` + chart 内置 `profile: lite` TektonConfig），需要 Triggers/Dashboard 等时调整 `controllers` 与 TektonConfig（见上）。
-- SWR 中需预先同步 operator 镜像及其下游 Tekton Pipelines 镜像，详见镜像清单；下游 10 个镜像（含 shell `busybox:latest` / `powershell:nanoserver`）统一使用扁平路径 `pixiu-public/tektoncd/<name>:<tag>`（不带上游 `pipeline/`、`chainguard/` 等命名空间段）。
+- SWR 中需预先同步 operator 镜像及其下游 Tekton Pipelines 镜像，详见镜像清单；下游 10 个镜像（含 shell `pixiu-shell:v2.0.2-beta.4` / `powershell:nanoserver`），组件镜像统一使用扁平路径 `pixiu-public/tektoncd/<name>:<tag>`（不带上游 `pipeline/`、`chainguard/` 等命名空间段），shell 镜像为 `pixiu-public/pixiu-shell:v2.0.2-beta.4`。
 - 已有安装升级 chart 后，若 `IMAGE_PIPELINES_*` 环境变量有变化，需手动刷新 TektonInstallerSet（如 `kubectl delete tektoninstallerset <name>`，operator 会按新环境变量重建）；全新安装无需处理。
 - 旧版（`autoInstallComponents: true`、TektonConfig 由 operator 自动创建且无 Helm 归属注解）升级到本修订包前，需先 `kubectl delete tektonconfig config` 并等待其被 operator 回收，否则 Helm 无法接管已存在的 TektonConfig CR。
 
